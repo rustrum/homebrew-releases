@@ -1,0 +1,33 @@
+name: Formulae Autoupdate
+
+on:
+  workflow_dispatch: {}          # manual trigger button
+
+permissions:
+  contents: write
+
+jobs:
+  autoupdate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Bump formulae
+        run: |
+          ./bump-formula.sh Formula/apate.rb
+          ./bump-formula.sh Formula/xepak.rb
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Commit changes if any
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add Formula/*.rb
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "chore: bump formulae to latest releases"
+            git push
+          fi
